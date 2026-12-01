@@ -32,6 +32,13 @@ use LoginLlama\LoginLlama;
 
 $loginllama = new LoginLlama('your-api-key');
 
+$user = verifyPassword($_POST['email'], $_POST['password']);
+if (!$user) {
+    http_response_code(401);
+    echo json_encode(['error' => 'Invalid credentials']);
+    exit;
+}
+
 // IP and User-Agent are automatically detected from $_SERVER!
 $result = $loginllama->check($_POST['email']);
 
@@ -78,6 +85,7 @@ $result = $loginllama->check('user@example.com', [
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use LoginLlama\LoginLlama;
 
 class AuthController extends Controller
@@ -92,6 +100,13 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $email = $request->input('email');
+
+        if (!Auth::validate([
+            'email' => $email,
+            'password' => $request->input('password'),
+        ])) {
+            return response()->json(['error' => 'Invalid credentials'], 401);
+        }
 
         // Pass Laravel request explicitly for auto-detection
         $result = $this->loginllama->check($email, [
@@ -138,6 +153,10 @@ class AuthController extends AbstractController
     {
         $email = $request->request->get('email');
 
+        if (!$this->isPasswordValid($email, $request->request->get('password'))) {
+            return $this->json(['error' => 'Invalid credentials'], 401);
+        }
+
         // Pass Symfony request explicitly for auto-detection
         $result = $this->loginllama->check($email, [
             'request' => $request
@@ -165,21 +184,17 @@ add_action('wp_login', function($user_login, $user) {
 
     $loginllama = new \LoginLlama\LoginLlama(get_option('loginllama_api_key'));
 
-    try {
-        // IP and User-Agent are auto-detected from $_SERVER
-        $result = $loginllama->check($user_login);
+    // wp_login fires after WordPress has verified the password.
+    // check() fails open on outages, so there is no try/catch to write.
+    $result = $loginllama->check($user_login);
 
-        if ($result['risk_score'] > 5) {
-            // Log suspicious login
-            error_log("Suspicious login for user: {$user_login}, risk: {$result['risk_score']}");
+    if ($result['risk_score'] > 5) {
+        // Log suspicious login
+        error_log("Suspicious login for user: {$user_login}, risk: {$result['risk_score']}");
 
-            // Optionally block the login
-            wp_logout();
-            wp_die('Login blocked due to suspicious activity');
-        }
-    } catch (Exception $e) {
-        error_log('LoginLlama error: ' . $e->getMessage());
-        // Fail open - allow login to proceed
+        // Optionally block the login
+        wp_logout();
+        wp_die('Login blocked due to suspicious activity');
     }
 }, 10, 2);
 ```

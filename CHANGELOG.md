@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.1](https://github.com/Loginllama/loginllama.php/compare/v1.4.0...v1.4.1) (2026-12-01)
+
+
+### Other Changes
+
+* **deps:** bump amannn/action-semantic-pull-request ([#24](https://github.com/Loginllama/loginllama.php/issues/24)) ([feb0a2b](https://github.com/Loginllama/loginllama.php/commit/feb0a2b0892323a14094d4d631a5933e4110ddf8))
+* **deps:** bump amannn/action-semantic-pull-request ([#25](https://github.com/Loginllama/loginllama.php/issues/25)) ([e4106cf](https://github.com/Loginllama/loginllama.php/commit/e4106cf6571795c20df7e2415b9fdbe57ca306e2))
+
 ## [1.4.0](https://github.com/Loginllama/loginllama.php/compare/v1.3.0...v1.4.0) (2026-11-17)
 
 

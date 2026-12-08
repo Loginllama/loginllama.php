@@ -8,8 +8,13 @@ class Api {
 
     private $headers;
     private $baseUrl;
+    private $onUnavailable;
 
-    public function __construct($defaultHeaders, $url) {
+    // $onUnavailable defaults to "open": most teams would rather let a
+    // login through during a LoginLlama outage than lock everyone out over
+    // it. Pass "closed" if a blocked login matters more to you than an
+    // available one.
+    public function __construct($defaultHeaders, $url, $onUnavailable = "open") {
         $this->headers = array_merge([
             "source" => "sdk",
             "X-LOGINLLAMA-SOURCE" => "php-sdk",
@@ -17,6 +22,7 @@ class Api {
             "Content-Type" => "application/json"
         ], $defaultHeaders);
         $this->baseUrl = $url;
+        $this->onUnavailable = $onUnavailable;
     }
 
     public function get($url) {
@@ -63,7 +69,9 @@ class Api {
             'status' => 'unavailable',
             'message' => $message,
             'codes' => [],
-            'risk_score' => 0,
+            // 0 lets the login through on the usual risk_score > 5 check;
+            // 10 (max) makes a "closed" integration block it the same way.
+            'risk_score' => $this->onUnavailable === 'closed' ? 10 : 0,
             'environment' => 'unknown'
         ];
     }

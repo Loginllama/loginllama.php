@@ -208,6 +208,7 @@ Create a new LoginLlama client.
 **Parameters:**
 - `$apiKey` (required): Your API key from LoginLlama dashboard
 - `$baseUrl` (optional): Custom API endpoint for testing
+- `$onUnavailable` (optional): `"open"` (default) or `"closed"` — what `check()` returns when LoginLlama can't be reached. See "Outages fail open" below
 
 ```php
 use LoginLlama\LoginLlama;
@@ -407,12 +408,19 @@ try {
 }
 ```
 
-**Outages fail open.** If LoginLlama cannot be reached within 2 seconds, or
-answers with a server error, `check()` returns `'status' => 'unavailable'` and
-`'risk_score' => 0` instead of throwing. Code that branches on `risk_score`, or
-on `status === 'error'`, lets the login through, so an outage never blocks a
-real user. An error from the API itself, such as a bad key or an exhausted
-quota, comes back as `'status' => 'error'` with the code in `'error'`.
+**Outages fail open by default.** If LoginLlama cannot be reached within 2
+seconds, or answers with a server error, `check()` returns
+`'status' => 'unavailable'` and `'risk_score' => 0` instead of throwing. Code
+that branches on `risk_score`, or on `status === 'error'`, lets the login
+through, so an outage on our end never blocks a real user. An error from the
+API itself, such as a bad key or an exhausted quota, comes back as
+`'status' => 'error'` with the code in `'error'`.
+
+If a false block is safer for your users than a false pass, pass
+`$onUnavailable = 'closed'` to `new LoginLlama(...)`: the same outage then
+returns `'risk_score' => 10` instead, so a typical risk-score check blocks
+the login. Most teams should leave this on `'open'` — it's what makes an
+integration with us survive our outages rather than inherit them.
 
 ## IP Detection
 

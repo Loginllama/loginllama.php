@@ -57,10 +57,15 @@ class LoginLlama {
      *
      * @param string|null $apiToken API key (defaults to LOGINLLAMA_API_KEY env var)
      * @param Api|null $api Custom API instance for testing
+     * @param string $onUnavailable "open" (default) or "closed" — what
+     *   check() returns when LoginLlama can't be reached. "open" gives
+     *   risk_score 0 (login goes ahead); "closed" gives risk_score 10
+     *   (max), so a typical risk_score check blocks it instead. Most
+     *   integrations should leave this on "open".
      */
-    public function __construct(?string $apiToken = null, ?Api $api = null) {
+    public function __construct(?string $apiToken = null, ?Api $api = null, string $onUnavailable = "open") {
         $this->token = $apiToken ?: (getenv("LOGINLLAMA_API_KEY") ?: '');
-        $this->api = $api ?: new Api(["X-API-KEY" => $this->token], LOGINLLAMA_API_ENDPOINT);
+        $this->api = $api ?: new Api(["X-API-KEY" => $this->token], LOGINLLAMA_API_ENDPOINT, $onUnavailable);
     }
 
     /**

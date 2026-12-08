@@ -30,6 +30,13 @@ final class ApiTest extends TestCase {
         $this->assertSame([], $result['codes']);
     }
 
+    public function testFailsClosedWhenConfiguredTo() {
+        $result = (new Api([], 'http://127.0.0.1:1', 'closed'))->post('/login/check');
+
+        $this->assertSame('unavailable', $result['status']);
+        $this->assertSame(10, $result['risk_score']);
+    }
+
     public function testFailsOpenOnServerError() {
         $result = (new Api([], self::BASE . '/bad-gateway'))->post('/login/check');
 

@@ -75,8 +75,16 @@ class Api {
             'message' => $message,
             'codes' => [],
             'risk_score' => 0,
+            'recommended_action' => 'allow',
             'environment' => 'unknown'
         ];
+    }
+
+    /** The API's ladder, for an API too old to send recommended_action. */
+    public static function actionForScore(int $score): string {
+        if ($score >= 8) return 'deny';
+        if ($score >= 6) return 'step_up';
+        return 'allow';
     }
 
     private function transformJsonApiResponse($decoded) {
@@ -106,6 +114,8 @@ class Api {
                 'message' => $attrs['message'] ?? '',
                 'codes' => $attrs['risk_codes'] ?? [],
                 'risk_score' => $attrs['risk_score'] ?? 0,
+                'recommended_action' => $attrs['recommended_action']
+                    ?? self::actionForScore((int) ($attrs['risk_score'] ?? 0)),
                 'environment' => $decoded['meta']['environment'] ?? 'production',
                 'unrecognized_device' => $attrs['unrecognized_device'] ?? null,
                 'authentication_outcome' => $attrs['authentication_outcome'] ?? null,

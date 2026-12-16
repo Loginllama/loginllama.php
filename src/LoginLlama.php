@@ -31,6 +31,7 @@ class LoginCheckStatus {
     const AFTER_FAILURE_BURST = "after_failure_burst";
     const IP_PASSWORD_SPRAYING = "ip_password_spraying";
     const PRIVILEGED_ACCOUNT = "privileged_account";
+    const TIMEZONE_MISMATCH = "timezone_mismatch";
 }
 
 /**
@@ -85,6 +86,13 @@ class LoginLlama {
      *                       - privileged: true for admins and other accounts that would hurt
      *                         most if taken over. Any risk signal counts for more, and they
      *                         get 3 failed attempts before a burst rather than 10
+     *                       - sessionId: your session's id, sent as a SHA-256 hash so later
+     *                         events can be joined to this login
+     *                       - clientContext: the value collectClientContext() produced in the
+     *                         browser, if it came in the body. Read from the
+     *                         X-LoginLlama-Client header automatically otherwise
+     *                       - deviceId: a device id you already have, such as an app install id
+     *                       - timezone: the browser's IANA time zone, if you collect it yourself
      *                       - request: Framework request object
      * @return array Login check result
      * @throws \Exception If required parameters cannot be detected
@@ -167,6 +175,17 @@ class LoginLlama {
             );
         }
 
+        // The browser's half: a value passed in wins over the request header.
+        $client = array_merge(
+            ClientContext::read($request ?? $_SERVER),
+            ClientContext::parse($options['clientContext'] ?? $options['client_context'] ?? null),
+            ClientContext::parse([
+                'device_id' => $options['deviceId'] ?? $options['device_id'] ?? null,
+                'timezone' => $options['timezone'] ?? null,
+            ])
+        );
+        $sessionId = $options['sessionId'] ?? $options['session_id'] ?? null;
+
         return $this->api->post("/login/check", [
             'ip_address' => $ipAddress,
             'user_agent' => $userAgent,
@@ -178,6 +197,9 @@ class LoginLlama {
             'timestamp' => $options['timestamp'] ?? null,
             'authentication_outcome' => $options['authenticationOutcome'] ?? $options['authentication_outcome'] ?? null,
             'privileged' => (bool) ($options['privileged'] ?? false),
+            'session_id' => $sessionId ? ClientContext::hashSessionId((string) $sessionId) : null,
+            'device_id' => $client['device_id'] ?? null,
+            'timezone' => $client['timezone'] ?? null,
         ]);
     }
 
@@ -263,6 +285,32 @@ class LoginLlama {
      * @param mixed $request Request object or array
      * @return string|null User-Agent or null
      */
+    /**
+     * Verify a webhook from LoginLlama.
+     *
+     * The signature is HMAC-SHA256 of "<timestamp>.<raw body>", from the
+     * X-LoginLlama-Signature and X-LoginLlama-Timestamp headers. A delivery
+     * more than five minutes old is refused, so a captured one can't be
+     * replayed.
+     */
+    public static function verifyWebhookSignature(
+        string $payload,
+        ?string $signature,
+        string $secret,
+        ?string $timestamp,
+        int $toleranceSeconds = 300,
+        ?int $now = null
+    ): bool {
+        if (!$signature || $secret === '' || !$timestamp || !ctype_digit($timestamp)) {
+            return false;
+        }
+        if (abs(($now ?? time()) - (int) $timestamp) > $toleranceSeconds) {
+            return false;
+        }
+        $expected = hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
+        return hash_equals($expected, $signature);
+    }
+
     private function extractUserAgent($request): ?string {
         if (is_array($request)) {
             return $request['HTTP_USER_AGENT'] ?? null;

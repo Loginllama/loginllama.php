@@ -43,6 +43,17 @@ final class ApiTest extends TestCase {
         $this->assertSame('quota_exceeded', $result['error']);
     }
 
+    // CURLOPT_HTTPHEADER takes "Name: value" lines. Given a keyed array,
+    // PHP drops the keys and curl sends bare values, so the API key never
+    // arrived.
+    public function testSendsTheApiKeyAndContentType() {
+        $result = (new Api(['X-API-KEY' => 'llama_test_key'], self::BASE . '/echo'))
+            ->post('/login/check', ['identity_key' => 'u']);
+
+        $this->assertSame('llama_test_key', $result['headers']['x-api-key']);
+        $this->assertSame('application/json', $result['headers']['content-type']);
+    }
+
     // Last: the built-in server is single-threaded and stays busy with it.
     public function testGivesUpAfterTwoSeconds() {
         $started = microtime(true);

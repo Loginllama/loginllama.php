@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/Loginllama/loginllama.php/compare/v1.4.2...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* recommended action, browser device context, timestamped webhooks ([#32](https://github.com/Loginllama/loginllama.php/issues/32)) ([a7a04be](https://github.com/Loginllama/loginllama.php/commit/a7a04be4b79412dda6d008c3c3890ed6c84e7110))
+
 ## [1.4.2](https://github.com/Loginllama/loginllama.php/compare/v1.4.1...v1.4.2) (2026-12-16)
 
 

@@ -19,10 +19,21 @@ class Api {
         $this->baseUrl = $url;
     }
 
+    // CURLOPT_HTTPHEADER takes "Name: value" lines. Handed the keyed array,
+    // PHP drops the keys and curl sends bare values, so the API key and the
+    // content type never arrived.
+    private function headerLines(): array {
+        $lines = [];
+        foreach ($this->headers as $name => $value) {
+            $lines[] = "$name: $value";
+        }
+        return $lines;
+    }
+
     public function get($url) {
         $ch = curl_init($this->baseUrl . $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $this->headers);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $this->headerLines());
         $response = curl_exec($ch);
         if (curl_errno($ch)) {
             throw new \Exception(curl_error($ch));
@@ -42,7 +53,7 @@ class Api {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($params));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $this->headers);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $this->headerLines());
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, self::TIMEOUT_MS);
         $response = curl_exec($ch);
         if (curl_errno($ch)) {

@@ -18,4 +18,10 @@ elseif ($path === '/echo/login/check') {
         'content-type' => $_SERVER['CONTENT_TYPE'] ?? null,
     ]]);
 }
+elseif ($path === '/old-api/login/check') {
+    // An API from before recommended_action.
+    echo json_encode(['data' => ['type' => 'login_check', 'attributes' => [
+        'status' => 'fail', 'risk_score' => 8, 'risk_codes' => [], 'message' => 'x',
+    ]], 'meta' => ['environment' => 'production']]);
+}
 

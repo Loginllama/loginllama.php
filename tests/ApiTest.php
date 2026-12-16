@@ -54,6 +54,18 @@ final class ApiTest extends TestCase {
         $this->assertSame('application/json', $result['headers']['content-type']);
     }
 
+    public function testWorksOutTheActionWhenTheApiIsOlder() {
+        $result = (new Api([], self::BASE . '/old-api'))->post('/login/check');
+
+        $this->assertSame('deny', $result['recommended_action']);
+    }
+
+    public function testAllowsWhenUnreachable() {
+        $result = (new Api([], 'http://127.0.0.1:1'))->post('/login/check');
+
+        $this->assertSame('allow', $result['recommended_action']);
+    }
+
     // Last: the built-in server is single-threaded and stays busy with it.
     public function testGivesUpAfterTwoSeconds() {
         $started = microtime(true);

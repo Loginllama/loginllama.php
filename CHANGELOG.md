@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2](https://github.com/Loginllama/loginllama.php/compare/v1.4.1...v1.4.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* send the API key, so checks stop failing with missing_api_key ([#31](https://github.com/Loginllama/loginllama.php/issues/31)) ([77940f0](https://github.com/Loginllama/loginllama.php/commit/77940f0381aa1896c3268df39bc12550678eb26a))
+
 ## [1.4.1](https://github.com/Loginllama/loginllama.php/compare/v1.4.0...v1.4.1) (2026-12-01)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/Loginllama/loginllama.php/compare/v1.5.0...v1.5.1) (2026-12-18)
+
+
+### Other Changes
+
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.2 ([#30](https://github.com/Loginllama/loginllama.php/issues/30)) ([c89afb6](https://github.com/Loginllama/loginllama.php/commit/c89afb68b8fd2602dfcd6c022851ef2339a5a1c9))
+
 ## [1.5.0](https://github.com/Loginllama/loginllama.php/compare/v1.4.2...v1.5.0) (2026-12-16)
 
 

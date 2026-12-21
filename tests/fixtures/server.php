@@ -1,4 +1,5 @@
 <?php
+
 // Stands in for the LoginLlama API in ApiTest. The path picks the answer.
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/bad-gateway/login/check') {
@@ -10,18 +11,15 @@ if ($path === '/bad-gateway/login/check') {
 } elseif ($path === '/quota/login/check') {
     http_response_code(402);
     echo json_encode(['errors' => [['code' => 'quota_exceeded', 'title' => 'Quota']]]);
-}
-elseif ($path === '/echo/login/check') {
+} elseif ($path === '/echo/login/check') {
     // Answers with the headers it got, so a test can see what was sent.
     echo json_encode(['headers' => [
         'x-api-key' => $_SERVER['HTTP_X_API_KEY'] ?? null,
         'content-type' => $_SERVER['CONTENT_TYPE'] ?? null,
     ]]);
-}
-elseif ($path === '/old-api/login/check') {
+} elseif ($path === '/old-api/login/check') {
     // An API from before recommended_action.
     echo json_encode(['data' => ['type' => 'login_check', 'attributes' => [
         'status' => 'fail', 'risk_score' => 8, 'risk_codes' => [], 'message' => 'x',
     ]], 'meta' => ['environment' => 'production']]);
 }
-

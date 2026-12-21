@@ -59,7 +59,7 @@ final class LoginLlamaTest extends TestCase {
                       ->method('post')
                       ->with(
                           '/login/check',
-                          $this->callback(function($params) {
+                          $this->callback(function ($params) {
                               return $params['authentication_outcome'] === 'success';
                           })
                       )
@@ -82,7 +82,7 @@ final class LoginLlamaTest extends TestCase {
                       ->method('post')
                       ->with(
                           '/login/check',
-                          $this->callback(function($params) {
+                          $this->callback(function ($params) {
                               return $params['authentication_outcome'] === 'failed';
                           })
                       )
@@ -105,7 +105,7 @@ final class LoginLlamaTest extends TestCase {
                       ->method('post')
                       ->with(
                           '/login/check',
-                          $this->callback(function($params) {
+                          $this->callback(function ($params) {
                               return $params['privileged'] === true;
                           })
                       )

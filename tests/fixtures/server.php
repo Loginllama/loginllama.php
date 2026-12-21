@@ -22,4 +22,19 @@ if ($path === '/bad-gateway/login/check') {
     echo json_encode(['data' => ['type' => 'login_check', 'attributes' => [
         'status' => 'fail', 'risk_score' => 8, 'risk_codes' => [], 'message' => 'x',
     ]], 'meta' => ['environment' => 'production']]);
+} elseif ($path === '/pass/login/check') {
+    echo json_encode(['data' => ['attributes' => [
+        'status' => 'pass', 'risk_score' => 1, 'risk_codes' => ['login_valid'], 'message' => 'ok',
+        'recommended_action' => 'step_up', 'unrecognized_device' => true,
+    ]], 'meta' => ['environment' => 'sandbox', 'email_sent' => false]]);
+} elseif ($path === '/detail-error/login/check') {
+    http_response_code(401);
+    echo json_encode(['errors' => [['detail' => 'Bad key']], 'meta' => ['environment' => 'sandbox']]);
+} elseif ($path === '/non-array/login/check') {
+    echo '"plain"';
+} elseif ($path === '/get-ok/thing') {
+    echo json_encode(['hello' => 'world']);
+} elseif ($path === '/get-missing/thing') {
+    http_response_code(404);
+    echo '{}';
 }

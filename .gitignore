@@ -475,3 +475,7 @@ composer.lock
 
 ##### PHP CS Fixer
 .php-cs-fixer.cache
+
+# Coverage output
+build/
+.phpunit.result.cache

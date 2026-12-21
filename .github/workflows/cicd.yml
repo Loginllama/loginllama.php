@@ -25,19 +25,33 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.3"
-          coverage: none
+          coverage: pcov
         env:
           # Install the latest 8.3 patch (>= 8.3.36 for CVE-2026-109618/109619)
           update: true
 
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
       - name: Install dependencies
-        run: composer install
+        run: composer install --no-interaction --no-progress
 
       - name: Syntax lint
         run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Run tests
-        run: composer test
+      - name: Lint
+        run: composer lint
+
+      - name: Run tests with coverage
+        run: composer coverage
 
   release-please:
     needs: test

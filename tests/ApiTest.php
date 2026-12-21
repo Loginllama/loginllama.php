@@ -66,6 +66,61 @@ final class ApiTest extends TestCase {
         $this->assertSame('allow', $result['recommended_action']);
     }
 
+    public function testPassBecomesSuccessAndKeepsTheRecommendedAction() {
+        $result = (new Api([], self::BASE . '/pass'))->post('/login/check');
+
+        $this->assertSame('success', $result['status']);
+        $this->assertSame('step_up', $result['recommended_action']);
+        $this->assertSame(['login_valid'], $result['codes']);
+        $this->assertSame('sandbox', $result['environment']);
+        $this->assertTrue($result['unrecognized_device']);
+    }
+
+    public function testErrorBodyUsesTheDetailAndSandboxEnvironment() {
+        $result = (new Api([], self::BASE . '/detail-error'))->post('/login/check');
+
+        $this->assertSame('error', $result['status']);
+        $this->assertSame('Bad key', $result['message']);
+        $this->assertSame('unknown_error', $result['error']);
+        $this->assertSame('sandbox', $result['environment']);
+    }
+
+    public function testReturnsANonArrayBodyUnchanged() {
+        $result = (new Api([], self::BASE . '/non-array'))->post('/login/check');
+
+        $this->assertSame('plain', $result);
+    }
+
+    public function testGetReturnsTheDecodedBody() {
+        $result = (new Api([], self::BASE . '/get-ok'))->get('/thing');
+
+        $this->assertSame(['hello' => 'world'], $result);
+    }
+
+    public function testGetThrowsOnAnHttpError() {
+        $this->expectExceptionMessage('HTTP Error: 404');
+
+        (new Api([], self::BASE . '/get-missing'))->get('/thing');
+    }
+
+    public function testGetThrowsWhenUnreachable() {
+        $this->expectException(\Exception::class);
+
+        (new Api([], 'http://127.0.0.1:1'))->get('/thing');
+    }
+
+    /** @dataProvider scoreBoundaries */
+    public function testActionForScore(int $score, string $action) {
+        $this->assertSame($action, Api::actionForScore($score));
+    }
+
+    public static function scoreBoundaries(): array {
+        return [
+            [0, 'allow'], [5, 'allow'], [6, 'step_up'],
+            [7, 'step_up'], [8, 'deny'], [10, 'deny'],
+        ];
+    }
+
     // Last: the built-in server is single-threaded and stays busy with it.
     public function testGivesUpAfterTwoSeconds() {
         $started = microtime(true);

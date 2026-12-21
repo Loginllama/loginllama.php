@@ -13,7 +13,11 @@
     }
   },
   "scripts": {
-    "test": "phpunit --bootstrap vendor/autoload.php tests",
+    "test": "phpunit",
+    "coverage": [
+      "phpunit --coverage-clover build/coverage.xml --coverage-text",
+      "php tests/coverage-check.php build/coverage.xml 75"
+    ],
     "lint": "php-cs-fixer fix --dry-run --diff",
     "format": "php-cs-fixer fix"
   },

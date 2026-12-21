@@ -13,7 +13,7 @@ Official PHP SDK for [LoginLlama](https://loginllama.app) - AI-powered login sec
 ## Installation
 
 ```bash
-composer require joshghent/loginllama:^2.0
+composer require joshghent/loginllama
 ```
 
 Requires PHP 8.3 or higher.
@@ -490,7 +490,7 @@ $loginllama = new LoginLlama(getenv('LOGINLLAMA_API_KEY'));
 
 ## Contributing
 
-Contributions are welcome! Please open an issue or submit a pull request on [GitHub](https://github.com/joshghent/loginllama.php).
+Contributions are welcome! Please open an issue or submit a pull request on [GitHub](https://github.com/Loginllama/loginllama.php).
 
 ## License
 
@@ -500,4 +500,4 @@ GNU GPL v3
 
 - Documentation: [loginllama.app/docs](https://loginllama.app/docs)
 - Dashboard: [loginllama.app/dashboard](https://loginllama.app/dashboard)
-- Issues: [GitHub Issues](https://github.com/joshghent/loginllama.php/issues)
+- Issues: [GitHub Issues](https://github.com/Loginllama/loginllama.php/issues)

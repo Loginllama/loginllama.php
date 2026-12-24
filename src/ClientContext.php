@@ -8,7 +8,7 @@ namespace LoginLlama;
  * package, in the X-LoginLlama-Client header or a form field.
  */
 class ClientContext {
-    const HEADER = 'X-LoginLlama-Client';
+    public const HEADER = 'X-LoginLlama-Client';
 
     /**
      * Read what the browser helper produced. It comes from the user's browser,

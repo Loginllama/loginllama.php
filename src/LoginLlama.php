@@ -12,26 +12,26 @@ define('LOGINLLAMA_API_ENDPOINT', 'https://loginllama.app/api/v1');
  * Status codes returned by the LoginLlama API
  */
 class LoginCheckStatus {
-    const VALID = "login_valid";
-    const IP_ADDRESS_SUSPICIOUS = "ip_address_suspicious";
-    const DEVICE_FINGERPRINT_SUSPICIOUS = "device_fingerprint_suspicious";
-    const LOCATION_FINGERPRINT_SUSPICIOUS = "location_fingerprint_suspicious";
-    const BEHAVIORAL_FINGERPRINT_SUSPICIOUS = "behavioral_fingerprint_suspicious";
-    const KNOWN_TOR_EXIT_NODE = "known_tor_exit_node";
-    const KNOWN_PROXY = "known_proxy";
-    const KNOWN_VPN = "known_vpn";
-    const KNOWN_BOTNET = "known_botnet";
-    const KNOWN_BOT = "known_bot";
-    const IP_ADDRESS_NOT_USED_BEFORE = "ip_address_not_used_before";
-    const DEVICE_FINGERPRINT_NOT_USED_BEFORE = "device_fingerprint_not_used_before";
-    const AI_DETECTED_SUSPICIOUS = "ai_detected_suspicious";
-    const NEW_LOGIN_LOCATION = "new_login_location";
-    const IMPOSSIBLE_TRAVEL_DETECTED = "impossible_travel_detected";
-    const GEO_MISMATCH_DETECTED = "geo_mismatch_detected";
-    const AFTER_FAILURE_BURST = "after_failure_burst";
-    const IP_PASSWORD_SPRAYING = "ip_password_spraying";
-    const PRIVILEGED_ACCOUNT = "privileged_account";
-    const TIMEZONE_MISMATCH = "timezone_mismatch";
+    public const VALID = "login_valid";
+    public const IP_ADDRESS_SUSPICIOUS = "ip_address_suspicious";
+    public const DEVICE_FINGERPRINT_SUSPICIOUS = "device_fingerprint_suspicious";
+    public const LOCATION_FINGERPRINT_SUSPICIOUS = "location_fingerprint_suspicious";
+    public const BEHAVIORAL_FINGERPRINT_SUSPICIOUS = "behavioral_fingerprint_suspicious";
+    public const KNOWN_TOR_EXIT_NODE = "known_tor_exit_node";
+    public const KNOWN_PROXY = "known_proxy";
+    public const KNOWN_VPN = "known_vpn";
+    public const KNOWN_BOTNET = "known_botnet";
+    public const KNOWN_BOT = "known_bot";
+    public const IP_ADDRESS_NOT_USED_BEFORE = "ip_address_not_used_before";
+    public const DEVICE_FINGERPRINT_NOT_USED_BEFORE = "device_fingerprint_not_used_before";
+    public const AI_DETECTED_SUSPICIOUS = "ai_detected_suspicious";
+    public const NEW_LOGIN_LOCATION = "new_login_location";
+    public const IMPOSSIBLE_TRAVEL_DETECTED = "impossible_travel_detected";
+    public const GEO_MISMATCH_DETECTED = "geo_mismatch_detected";
+    public const AFTER_FAILURE_BURST = "after_failure_burst";
+    public const IP_PASSWORD_SPRAYING = "ip_password_spraying";
+    public const PRIVILEGED_ACCOUNT = "privileged_account";
+    public const TIMEZONE_MISMATCH = "timezone_mismatch";
 }
 
 /**
@@ -39,11 +39,11 @@ class LoginCheckStatus {
  */
 class AuthenticationOutcome {
     /** User's credentials were valid (default) */
-    const SUCCESS = "success";
+    public const SUCCESS = "success";
     /** User's credentials were invalid (wrong password, MFA failed, etc.) */
-    const FAILED = "failed";
+    public const FAILED = "failed";
     /** Pre-auth check, outcome not yet known */
-    const PENDING = "pending";
+    public const PENDING = "pending";
 }
 
 /**
@@ -154,8 +154,12 @@ class LoginLlama {
         if (!$ipAddress || !$userAgent) {
             $context = ContextDetector::getContext();
             if ($context) {
-                if (!$ipAddress) $ipAddress = $context->ipAddress;
-                if (!$userAgent) $userAgent = $context->userAgent;
+                if (!$ipAddress) {
+                    $ipAddress = $context->ipAddress;
+                }
+                if (!$userAgent) {
+                    $userAgent = $context->userAgent;
+                }
             }
         }
 
@@ -280,7 +284,7 @@ class LoginLlama {
      * $result = $loginllama->check($email); // Auto-detected
      */
     public function middleware(): callable {
-        return function($request = null) {
+        return function ($request = null) {
             ContextDetector::setContext($request ?? $_SERVER, $this->ipSource);
         };
     }

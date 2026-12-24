@@ -65,10 +65,10 @@ final class IPExtractorTest extends TestCase {
     }
 
     public function testSymfonyStyleRequestWithHeadersProperty(): void {
-        $request = new class {
+        $request = new class () {
             public $headers;
             public function __construct() {
-                $this->headers = new class {
+                $this->headers = new class () {
                     public function get(string $name): ?string {
                         return $name === 'CF-Connecting-IP' ? '1.1.1.1' : null;
                     }
@@ -83,7 +83,7 @@ final class IPExtractorTest extends TestCase {
         $api = $this->createMock(Api::class);
         $api->expects($this->once())
             ->method('post')
-            ->with($this->anything(), $this->callback(fn($body) => $body['ip_address'] === self::PROXY))
+            ->with($this->anything(), $this->callback(fn ($body) => $body['ip_address'] === self::PROXY))
             ->willReturn(['status' => 'success', 'message' => 'ok', 'codes' => []]);
         $client = new LoginLlama('t', $api);
 
@@ -97,7 +97,7 @@ final class IPExtractorTest extends TestCase {
         $api = $this->createMock(Api::class);
         $api->expects($this->once())
             ->method('post')
-            ->with($this->anything(), $this->callback(fn($body) => $body['ip_address'] === '1.1.1.1'))
+            ->with($this->anything(), $this->callback(fn ($body) => $body['ip_address'] === '1.1.1.1'))
             ->willReturn(['status' => 'success', 'message' => 'ok', 'codes' => []]);
         $client = new LoginLlama('t', $api, 'cloudflare');
 
@@ -106,5 +106,50 @@ final class IPExtractorTest extends TestCase {
             'HTTP_CF_CONNECTING_IP' => '1.1.1.1',
             'HTTP_USER_AGENT' => 'ua',
         ])]);
+    }
+
+    public function testFallsBackToTheDirectAddress() {
+        $this->assertSame(self::PROXY, IPExtractor::extract($this->server([])));
+    }
+
+    public function testReturnsNullWithNoAddressAtAll() {
+        $this->assertNull(IPExtractor::extract([]));
+    }
+
+    public function testUsesServerGlobalWhenGivenNull() {
+        $original = $_SERVER;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.50';
+        try {
+            $this->assertSame('203.0.113.50', IPExtractor::extract(null));
+        } finally {
+            $_SERVER = $original;
+        }
+    }
+
+    public function testLaravelStyleRequestFallsBackToIp() {
+        $request = new class () {
+            public function header($name) {
+                return null;
+            }
+            public function ip() {
+                return '198.51.100.8';
+            }
+        };
+
+        $this->assertSame('198.51.100.8', IPExtractor::extract($request));
+    }
+
+    public function testSymfonyStyleRequestFallsBackToClientIp() {
+        $request = new class () {
+            public function getClientIp() {
+                return '198.51.100.9';
+            }
+        };
+
+        $this->assertSame('198.51.100.9', IPExtractor::extract($request));
+    }
+
+    public function testUnknownObjectGivesNull() {
+        $this->assertNull(IPExtractor::extract(new stdClass()));
     }
 }

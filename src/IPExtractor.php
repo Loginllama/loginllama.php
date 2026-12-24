@@ -3,103 +3,66 @@
 namespace LoginLlama;
 
 /**
- * Extracts IP address from request with multi-source priority fallback
- * and private IP filtering for proxy/CDN scenarios.
+ * Extracts the client IP from a request. The integrator chooses the source,
+ * because only they know which proxy header a visitor cannot forge.
+ * The default is the TCP peer address.
  */
 class IPExtractor {
-    private const PRIVATE_IP_PATTERNS = [
-        '/^10\./',
-        '/^172\.(1[6-9]|2\d|3[01])\./',
-        '/^192\.168\./',
-        '/^127\./',
-        '/^::1$/',
-        '/^fc00:/',
-        '/^fe80:/',
+    private const NAMED_HEADERS = [
+        'cloudflare' => 'CF-Connecting-IP',
+        'vercel' => 'X-Real-IP',
+        'fly' => 'Fly-Client-IP',
     ];
 
     /**
-     * Extract IP address from request with priority fallback
-     *
-     * Priority order:
-     * 1. X-Forwarded-For (first non-private IP)
-     * 2. CF-Connecting-IP (Cloudflare)
-     * 3. X-Real-IP (nginx)
-     * 4. True-Client-IP (Akamai/Cloudflare)
-     * 5. Direct connection IP
+     * Extract the client IP from a request
      *
      * @param mixed $request Request object or $_SERVER array
+     * @param string|array $ipSource 'socket' (default), 'cloudflare', 'vercel', 'fly',
+     *                               ['header' => name] or ['trustedProxies' => n]
      * @return string|null IP address or null
      */
-    public static function extract($request): ?string {
+    public static function extract($request, $ipSource = 'socket'): ?string {
         if ($request === null) {
             $request = $_SERVER;
         }
 
-        // Priority 1: X-Forwarded-For
-        $xForwardedFor = self::getHeader($request, 'X-Forwarded-For');
-        if ($xForwardedFor) {
-            $ip = self::parseForwardedFor($xForwardedFor);
-            if ($ip) {
-                return $ip;
-            }
+        if ($ipSource === 'socket') {
+            return self::getDirectIP($request);
         }
 
-        // Priority 2: CF-Connecting-IP
-        $cfIP = self::getHeader($request, 'CF-Connecting-IP');
-        if ($cfIP && self::isValidPublicIP($cfIP)) {
-            return $cfIP;
+        if (is_string($ipSource)) {
+            return self::fromHeader($request, self::NAMED_HEADERS[$ipSource]);
         }
 
-        // Priority 3: X-Real-IP
-        $realIP = self::getHeader($request, 'X-Real-IP');
-        if ($realIP && self::isValidPublicIP($realIP)) {
-            return $realIP;
+        if (isset($ipSource['header'])) {
+            return self::fromHeader($request, $ipSource['header']);
         }
 
-        // Priority 4: True-Client-IP
-        $trueClientIP = self::getHeader($request, 'True-Client-IP');
-        if ($trueClientIP && self::isValidPublicIP($trueClientIP)) {
-            return $trueClientIP;
-        }
+        return self::fromTrustedProxies($request, (int) $ipSource['trustedProxies']);
+    }
 
-        // Priority 5: Direct connection
-        return self::getDirectIP($request);
+    private static function fromHeader($request, string $name): ?string {
+        $value = trim((string) self::getHeader($request, $name));
+        return self::isValidIP($value) ? $value : null;
     }
 
     /**
-     * Parse X-Forwarded-For header and return first public IP
-     *
-     * @param string $header X-Forwarded-For header value
-     * @return string|null First public IP or null
+     * Walk X-Forwarded-For from the right. Each trusted proxy appends the
+     * address it saw, so the entry left of the trusted hops is the client.
+     * Entries further left are visitor-controlled and never read.
      */
-    private static function parseForwardedFor(string $header): ?string {
-        $ips = array_map('trim', explode(',', $header));
-        foreach ($ips as $ip) {
-            if (self::isValidPublicIP($ip)) {
-                return $ip;
-            }
+    private static function fromTrustedProxies($request, int $trustedProxies): ?string {
+        $header = self::getHeader($request, 'X-Forwarded-For');
+        if (!$header || $trustedProxies < 1) {
+            return null;
         }
-        return null;
-    }
-
-    /**
-     * Check if IP is valid and public (not private/local)
-     *
-     * @param string $ip IP address
-     * @return bool True if valid public IP
-     */
-    private static function isValidPublicIP(string $ip): bool {
-        if (!self::isValidIP($ip)) {
-            return false;
+        $chain = array_map('trim', explode(',', $header));
+        if ($trustedProxies > count($chain)) {
+            return null;
         }
-
-        foreach (self::PRIVATE_IP_PATTERNS as $pattern) {
-            if (preg_match($pattern, $ip)) {
-                return false;
-            }
-        }
-
-        return true;
+        $ip = $chain[count($chain) - $trustedProxies];
+        return self::isValidIP($ip) ? $ip : null;
     }
 
     /**
@@ -131,8 +94,8 @@ class IPExtractor {
             return $request->header($name);
         }
 
-        // Symfony Request
-        if (is_object($request) && method_exists($request, 'headers')) {
+        // Symfony Request: headers is a public HeaderBag property
+        if (is_object($request) && isset($request->headers) && method_exists($request->headers, 'get')) {
             return $request->headers->get($name);
         }
 

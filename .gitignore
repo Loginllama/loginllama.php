@@ -472,3 +472,10 @@ composer.lock
 *.css.map
 *.sass.map
 *.scss.map
+
+##### PHP CS Fixer
+.php-cs-fixer.cache
+
+# Coverage output
+build/
+.phpunit.result.cache

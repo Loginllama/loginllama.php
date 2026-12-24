@@ -82,8 +82,12 @@ class Api {
 
     /** The API's ladder, for an API too old to send recommended_action. */
     public static function actionForScore(int $score): string {
-        if ($score >= 8) return 'deny';
-        if ($score >= 6) return 'step_up';
+        if ($score >= 8) {
+            return 'deny';
+        }
+        if ($score >= 6) {
+            return 'step_up';
+        }
         return 'allow';
     }
 

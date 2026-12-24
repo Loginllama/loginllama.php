@@ -39,20 +39,28 @@ class IPExtractor {
         $xForwardedFor = self::getHeader($request, 'X-Forwarded-For');
         if ($xForwardedFor) {
             $ip = self::parseForwardedFor($xForwardedFor);
-            if ($ip) return $ip;
+            if ($ip) {
+                return $ip;
+            }
         }
 
         // Priority 2: CF-Connecting-IP
         $cfIP = self::getHeader($request, 'CF-Connecting-IP');
-        if ($cfIP && self::isValidPublicIP($cfIP)) return $cfIP;
+        if ($cfIP && self::isValidPublicIP($cfIP)) {
+            return $cfIP;
+        }
 
         // Priority 3: X-Real-IP
         $realIP = self::getHeader($request, 'X-Real-IP');
-        if ($realIP && self::isValidPublicIP($realIP)) return $realIP;
+        if ($realIP && self::isValidPublicIP($realIP)) {
+            return $realIP;
+        }
 
         // Priority 4: True-Client-IP
         $trueClientIP = self::getHeader($request, 'True-Client-IP');
-        if ($trueClientIP && self::isValidPublicIP($trueClientIP)) return $trueClientIP;
+        if ($trueClientIP && self::isValidPublicIP($trueClientIP)) {
+            return $trueClientIP;
+        }
 
         // Priority 5: Direct connection
         return self::getDirectIP($request);
@@ -81,7 +89,9 @@ class IPExtractor {
      * @return bool True if valid public IP
      */
     private static function isValidPublicIP(string $ip): bool {
-        if (!self::isValidIP($ip)) return false;
+        if (!self::isValidIP($ip)) {
+            return false;
+        }
 
         foreach (self::PRIVATE_IP_PATTERNS as $pattern) {
             if (preg_match($pattern, $ip)) {

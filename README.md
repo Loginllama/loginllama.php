@@ -488,6 +488,15 @@ Then initialize without arguments:
 $loginllama = new LoginLlama(getenv('LOGINLLAMA_API_KEY'));
 ```
 
+## Development
+
+```bash
+composer lint      # php-cs-fixer dry run
+composer format    # apply php-cs-fixer
+composer test      # run PHPUnit
+composer coverage  # PHPUnit with coverage; fails below 75% line coverage
+```
+
 ## Contributing
 
 Contributions are welcome! Please open an issue or submit a pull request on [GitHub](https://github.com/Loginllama/loginllama.php).

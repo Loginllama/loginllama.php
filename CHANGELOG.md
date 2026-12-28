@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.0](https://github.com/Loginllama/loginllama.php/compare/v1.5.0...v2.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* stop trusting the first X-Forwarded-For entry ([#45](https://github.com/Loginllama/loginllama.php/issues/45))
+
+### Bug Fixes
+
+* stop trusting the first X-Forwarded-For entry ([#45](https://github.com/Loginllama/loginllama.php/issues/45)) ([1a7ebca](https://github.com/Loginllama/loginllama.php/commit/1a7ebca46cb3986dc6d0e9ccb7f2a335d35cd2cf))
+
+
+### Other Changes
+
+* **deps-dev:** bump phpunit/phpunit ([#38](https://github.com/Loginllama/loginllama.php/issues/38)) ([4f0b696](https://github.com/Loginllama/loginllama.php/commit/4f0b696342a14d6ff38943534574c2dd31bc4b25))
+* **deps:** bump googleapis/release-please-action from 5.0.0 to 5.0.2 ([#30](https://github.com/Loginllama/loginllama.php/issues/30)) ([c89afb6](https://github.com/Loginllama/loginllama.php/commit/c89afb68b8fd2602dfcd6c022851ef2339a5a1c9))
+* **deps:** bump googleapis/release-please-action from 5.0.2 to 5.0.3 ([#37](https://github.com/Loginllama/loginllama.php/issues/37)) ([8dd10bb](https://github.com/Loginllama/loginllama.php/commit/8dd10bb1deb31e372a7bc7f134fa366e3d43d32e))
+* **deps:** bump googleapis/release-please-action from 5.0.3 to 5.0.4 ([#43](https://github.com/Loginllama/loginllama.php/issues/43)) ([63294a9](https://github.com/Loginllama/loginllama.php/commit/63294a9865ba6fbf45c6b08aedd68d50909a2173))
+* **deps:** bump shivammathur/setup-php from 2.40.0 to 2.41.0 ([#42](https://github.com/Loginllama/loginllama.php/issues/42)) ([d1be825](https://github.com/Loginllama/loginllama.php/commit/d1be8252e8d353148d2f85ceabccf8b3d3769244))
+
 ## [1.5.0](https://github.com/Loginllama/loginllama.php/compare/v1.4.2...v1.5.0) (2026-12-16)
 
 

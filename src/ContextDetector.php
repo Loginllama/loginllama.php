@@ -32,16 +32,17 @@ class ContextDetector {
      * Store request context for the current request
      *
      * @param mixed $request Request object or null to use $_SERVER
+     * @param string|array $ipSource Where the visitor IP comes from (see IPExtractor)
      * @return void
      */
-    public static function setContext($request = null): void {
+    public static function setContext($request = null, $ipSource = 'socket'): void {
         // Use $_SERVER if no request object provided
         if ($request === null) {
             $request = $_SERVER;
         }
 
         $context = new RequestContext(
-            IPExtractor::extract($request),
+            IPExtractor::extract($request, $ipSource),
             self::extractUserAgent($request),
             self::detectFramework($request),
             $request

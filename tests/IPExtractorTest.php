@@ -1,75 +1,119 @@
 <?php
 
-use PHPUnit\Framework\TestCase;
 use LoginLlama\IPExtractor;
+use LoginLlama\LoginLlama;
+use LoginLlama\Api;
+use PHPUnit\Framework\TestCase;
 
 final class IPExtractorTest extends TestCase {
-    private function server(array $headers, ?string $remote = '9.9.9.9'): array {
-        $server = ['REMOTE_ADDR' => $remote];
-        foreach ($headers as $name => $value) {
-            $server['HTTP_' . strtoupper(str_replace('-', '_', $name))] = $value;
-        }
-        return $server;
+    private const SPOOFED = '198.51.100.7';
+    private const CLIENT = '203.0.113.42';
+    private const PROXY = '192.0.2.10';
+
+    private function server(array $headers): array {
+        return array_merge(['REMOTE_ADDR' => self::PROXY], $headers);
     }
 
-    public function testForwardedForSkipsPrivateAddresses() {
-        $server = $this->server(['X-Forwarded-For' => '10.0.0.1, 192.168.1.5, 203.0.113.7, 198.51.100.2']);
+    public function testForgedForwardedForIsIgnoredByDefault(): void {
+        $request = $this->server(['HTTP_X_FORWARDED_FOR' => self::SPOOFED . ', ' . self::CLIENT]);
 
-        $this->assertSame('203.0.113.7', IPExtractor::extract($server));
+        $this->assertSame(self::PROXY, IPExtractor::extract($request));
     }
 
-    public function testForwardedForBeatsEveryOtherHeader() {
-        $server = $this->server([
-            'X-Forwarded-For' => '203.0.113.1',
-            'CF-Connecting-IP' => '203.0.113.2',
-            'X-Real-IP' => '203.0.113.3',
-            'True-Client-IP' => '203.0.113.4',
+    public function testForwardingHeadersAreIgnoredByDefault(): void {
+        $request = $this->server([
+            'HTTP_CF_CONNECTING_IP' => self::SPOOFED,
+            'HTTP_X_REAL_IP' => self::SPOOFED,
+            'HTTP_TRUE_CLIENT_IP' => self::SPOOFED,
         ]);
 
-        $this->assertSame('203.0.113.1', IPExtractor::extract($server));
+        $this->assertSame(self::PROXY, IPExtractor::extract($request));
     }
 
-    public function testCloudflareHeaderComesBeforeRealIp() {
-        $server = $this->server(['CF-Connecting-IP' => '203.0.113.2', 'X-Real-IP' => '203.0.113.3']);
+    public function testNamedSourcesReadOneHeader(): void {
+        $request = $this->server([
+            'HTTP_X_FORWARDED_FOR' => self::SPOOFED,
+            'HTTP_CF_CONNECTING_IP' => '1.1.1.1',
+            'HTTP_X_REAL_IP' => '2.2.2.2',
+            'HTTP_FLY_CLIENT_IP' => '3.3.3.3',
+            'HTTP_X_MY_IP' => '4.4.4.4',
+        ]);
 
-        $this->assertSame('203.0.113.2', IPExtractor::extract($server));
+        $this->assertSame('1.1.1.1', IPExtractor::extract($request, 'cloudflare'));
+        $this->assertSame('2.2.2.2', IPExtractor::extract($request, 'vercel'));
+        $this->assertSame('3.3.3.3', IPExtractor::extract($request, 'fly'));
+        $this->assertSame('4.4.4.4', IPExtractor::extract($request, ['header' => 'X-My-IP']));
     }
 
-    public function testRealIpComesBeforeTrueClientIp() {
-        $server = $this->server(['X-Real-IP' => '203.0.113.3', 'True-Client-IP' => '203.0.113.4']);
+    public function testNamedSourceWithInvalidValueGivesNull(): void {
+        $request = $this->server(['HTTP_CF_CONNECTING_IP' => 'not-an-ip']);
 
-        $this->assertSame('203.0.113.3', IPExtractor::extract($server));
+        $this->assertNull(IPExtractor::extract($request, 'cloudflare'));
     }
 
-    public function testTrueClientIpComesBeforeTheDirectAddress() {
-        $server = $this->server(['True-Client-IP' => '203.0.113.4']);
+    public function testTrustedProxiesCountsFromTheRight(): void {
+        $request = $this->server(['HTTP_X_FORWARDED_FOR' => self::SPOOFED . ', 1.1.1.1, 2.2.2.2']);
 
-        $this->assertSame('203.0.113.4', IPExtractor::extract($server));
+        $this->assertSame('2.2.2.2', IPExtractor::extract($request, ['trustedProxies' => 1]));
+        $this->assertSame('1.1.1.1', IPExtractor::extract($request, ['trustedProxies' => 2]));
+    }
+
+    public function testTrustedProxiesBeyondTheChainNeverReadsTheFirstEntry(): void {
+        $request = $this->server(['HTTP_X_FORWARDED_FOR' => self::SPOOFED]);
+
+        $this->assertNull(IPExtractor::extract($request, ['trustedProxies' => 2]));
+    }
+
+    public function testSymfonyStyleRequestWithHeadersProperty(): void {
+        $request = new class () {
+            public $headers;
+            public function __construct() {
+                $this->headers = new class () {
+                    public function get(string $name): ?string {
+                        return $name === 'CF-Connecting-IP' ? '1.1.1.1' : null;
+                    }
+                };
+            }
+        };
+
+        $this->assertSame('1.1.1.1', IPExtractor::extract($request, 'cloudflare'));
+    }
+
+    public function testCheckScoresTheSocketAddressNotAForgedHeader(): void {
+        $api = $this->createMock(Api::class);
+        $api->expects($this->once())
+            ->method('post')
+            ->with($this->anything(), $this->callback(fn ($body) => $body['ip_address'] === self::PROXY))
+            ->willReturn(['status' => 'success', 'message' => 'ok', 'codes' => []]);
+        $client = new LoginLlama('t', $api);
+
+        $client->check('u', ['request' => $this->server([
+            'HTTP_X_FORWARDED_FOR' => self::SPOOFED,
+            'HTTP_USER_AGENT' => 'ua',
+        ])]);
+    }
+
+    public function testCheckUsesTheConfiguredIpSource(): void {
+        $api = $this->createMock(Api::class);
+        $api->expects($this->once())
+            ->method('post')
+            ->with($this->anything(), $this->callback(fn ($body) => $body['ip_address'] === '1.1.1.1'))
+            ->willReturn(['status' => 'success', 'message' => 'ok', 'codes' => []]);
+        $client = new LoginLlama('t', $api, 'cloudflare');
+
+        $client->check('u', ['request' => $this->server([
+            'HTTP_X_FORWARDED_FOR' => self::SPOOFED,
+            'HTTP_CF_CONNECTING_IP' => '1.1.1.1',
+            'HTTP_USER_AGENT' => 'ua',
+        ])]);
     }
 
     public function testFallsBackToTheDirectAddress() {
-        $this->assertSame('9.9.9.9', IPExtractor::extract($this->server([])));
-    }
-
-    public function testIgnoresPrivateAndInvalidHeaderValues() {
-        $server = $this->server([
-            'X-Forwarded-For' => '10.0.0.1, not-an-ip',
-            'CF-Connecting-IP' => '172.16.0.1',
-            'X-Real-IP' => '999.1.1.1',
-            'True-Client-IP' => '::1',
-        ]);
-
-        $this->assertSame('9.9.9.9', IPExtractor::extract($server));
-    }
-
-    public function testAcceptsPublicIpv6() {
-        $server = $this->server(['X-Forwarded-For' => 'fe80::1, 2001:db8::1']);
-
-        $this->assertSame('2001:db8::1', IPExtractor::extract($server));
+        $this->assertSame(self::PROXY, IPExtractor::extract($this->server([])));
     }
 
     public function testReturnsNullWithNoAddressAtAll() {
-        $this->assertNull(IPExtractor::extract($this->server([], null)));
+        $this->assertNull(IPExtractor::extract([]));
     }
 
     public function testUsesServerGlobalWhenGivenNull() {
@@ -80,19 +124,6 @@ final class IPExtractorTest extends TestCase {
         } finally {
             $_SERVER = $original;
         }
-    }
-
-    public function testReadsALaravelStyleRequest() {
-        $request = new class () {
-            public function header($name) {
-                return $name === 'X-Real-IP' ? '203.0.113.9' : null;
-            }
-            public function ip() {
-                return '9.9.9.9';
-            }
-        };
-
-        $this->assertSame('203.0.113.9', IPExtractor::extract($request));
     }
 
     public function testLaravelStyleRequestFallsBackToIp() {

@@ -52,14 +52,20 @@ class AuthenticationOutcome {
 class LoginLlama {
     private Api $api;
     private string $token;
+    /** @var string|array */
+    private $ipSource;
 
     /**
      * Create a new LoginLlama client
      *
      * @param string|null $apiToken API key (defaults to LOGINLLAMA_API_KEY env var)
      * @param Api|null $api Custom API instance for testing
+     * @param string|array $ipSource Where the visitor IP comes from: 'socket' (default),
+     *                               'cloudflare', 'vercel', 'fly', ['header' => name] or
+     *                               ['trustedProxies' => n]
      */
-    public function __construct(?string $apiToken = null, ?Api $api = null) {
+    public function __construct(?string $apiToken = null, ?Api $api = null, $ipSource = 'socket') {
+        $this->ipSource = $ipSource;
         $this->token = $apiToken ?: (getenv("LOGINLLAMA_API_KEY") ?: '');
         $this->api = $api ?: new Api(["X-API-KEY" => $this->token], LOGINLLAMA_API_ENDPOINT);
     }
@@ -137,7 +143,7 @@ class LoginLlama {
         // Priority 2: Extract from explicit request
         if ($request && (!$ipAddress || !$userAgent)) {
             if (!$ipAddress) {
-                $ipAddress = IPExtractor::extract($request);
+                $ipAddress = IPExtractor::extract($request, $this->ipSource);
             }
             if (!$userAgent) {
                 $userAgent = $this->extractUserAgent($request);
@@ -160,7 +166,7 @@ class LoginLlama {
         // Priority 4: Fallback to $_SERVER
         if (!$ipAddress || !$userAgent) {
             if (!$ipAddress) {
-                $ipAddress = IPExtractor::extract($_SERVER);
+                $ipAddress = IPExtractor::extract($_SERVER, $this->ipSource);
             }
             if (!$userAgent) {
                 $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
@@ -279,7 +285,7 @@ class LoginLlama {
      */
     public function middleware(): callable {
         return function ($request = null) {
-            ContextDetector::setContext($request ?? $_SERVER);
+            ContextDetector::setContext($request ?? $_SERVER, $this->ipSource);
         };
     }
 

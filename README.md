@@ -5,7 +5,7 @@ Official PHP SDK for [LoginLlama](https://loginllama.app) - AI-powered login sec
 ## Features
 
 - **Automatic Context Detection**: Auto-detects IP address and User-Agent from Laravel, Symfony, WordPress, and vanilla PHP
-- **Multi-Source IP Extraction**: Supports X-Forwarded-For, CF-Connecting-IP, X-Real-IP, True-Client-IP with private IP filtering
+- **Configurable IP Source**: Socket address by default, or a trusted proxy header you choose with `ipSource`
 - **Framework Support**: Works with Laravel, Symfony, WordPress, and vanilla PHP
 - **Middleware Integration**: Drop-in middleware for Laravel and Symfony
 - **Webhook Verification**: Built-in HMAC signature verification
@@ -464,15 +464,19 @@ quota, comes back as `'status' => 'error'` with the code in `'error'`.
 
 ## IP Detection
 
-The SDK automatically detects IP addresses from multiple sources with priority fallback:
+The SDK reads the visitor IP from the TCP connection by default (`REMOTE_ADDR`, `$request->ip()`, `$request->getClientIp()`). Forwarding headers such as `X-Forwarded-For` are written by the visitor, so the SDK ignores them unless you say which one your proxy controls with `ipSource`, the third constructor argument:
 
-1. **HTTP_X_FORWARDED_FOR** - Parses chain, takes first public IP (filters private IPs)
-2. **HTTP_CF_CONNECTING_IP** - Cloudflare real client IP
-3. **HTTP_X_REAL_IP** - nginx proxy header
-4. **HTTP_TRUE_CLIENT_IP** - Akamai/Cloudflare header
-5. **REMOTE_ADDR** - Direct connection IP
+```php
+new LoginLlama\LoginLlama(null, null, 'cloudflare'); // CF-Connecting-IP
+new LoginLlama\LoginLlama(null, null, 'vercel'); // X-Real-IP
+new LoginLlama\LoginLlama(null, null, 'fly'); // Fly-Client-IP
+new LoginLlama\LoginLlama(null, null, ['header' => 'X-My-Client-IP']);
+new LoginLlama\LoginLlama(null, null, ['trustedProxies' => 1]); // X-Forwarded-For, counted from the right
+```
 
-**Private IP Filtering:** Automatically filters `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x`, `127.x.x.x`, `::1`, `fc00::/7`, `fe80::/10`
+- `'socket'` (default): the connection peer. Behind a proxy this is the proxy's address, which the API flags as a private network in `meta.warnings`.
+- A named source or `['header' => ...]` reads one header. Use one only when your proxy overwrites it.
+- `['trustedProxies' => N]` takes the Nth entry from the right of `X-Forwarded-For`, so the entries a visitor typed on the left are never read.
 
 ## Environment Variables
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/Loginllama/loginllama.php/compare/v2.0.0...v2.0.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **package:** point composer support links at the Loginllama org ([#46](https://github.com/Loginllama/loginllama.php/issues/46)) ([3e5e2c7](https://github.com/Loginllama/loginllama.php/commit/3e5e2c73643acbc1ad310907a54e581cb8eea7ed))
+
 ## [2.0.0](https://github.com/Loginllama/loginllama.php/compare/v1.5.0...v2.0.0) (2026-12-24)
 
 

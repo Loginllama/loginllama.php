@@ -63,11 +63,16 @@ class LoginLlama {
      * @param string|array $ipSource Where the visitor IP comes from: 'socket' (default),
      *                               'cloudflare', 'vercel', 'fly', ['header' => name] or
      *                               ['trustedProxies' => n]
+     * @param string $onUnavailable "open" (default) or "closed" — what
+     *   check() returns when LoginLlama can't be reached. "open" gives
+     *   risk_score 0 (login goes ahead); "closed" gives risk_score 10
+     *   (max), so a typical risk_score check blocks it instead. Most
+     *   integrations should leave this on "open".
      */
-    public function __construct(?string $apiToken = null, ?Api $api = null, $ipSource = 'socket') {
+    public function __construct(?string $apiToken = null, ?Api $api = null, $ipSource = 'socket', string $onUnavailable = "open") {
         $this->ipSource = $ipSource;
         $this->token = $apiToken ?: (getenv("LOGINLLAMA_API_KEY") ?: '');
-        $this->api = $api ?: new Api(["X-API-KEY" => $this->token], LOGINLLAMA_API_ENDPOINT);
+        $this->api = $api ?: new Api(["X-API-KEY" => $this->token], LOGINLLAMA_API_ENDPOINT, $onUnavailable);
     }
 
     /**
